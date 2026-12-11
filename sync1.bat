@@ -1,4 +1,5 @@
 @echo off
+chcp 65001 >nul
 REM Use pure ASCII to avoid encoding issues with CMD
 setlocal
 
@@ -50,6 +51,19 @@ if exist "%SourceDir%antigravity\" (
     if exist "%DestConfigDir%\skills\cloud" rmdir /S /Q "%DestConfigDir%\skills\cloud" >nul 2>&1
     
     xcopy "%SourceDir%antigravity\*" "%DestConfigDir%\" /E /I /H /Y /C >nul
+
+    REM Mirror sync custom plugin ai-custom without touching other plugins
+    if exist "%SourceDir%antigravity\plugins\ai-custom\" (
+        echo [MIRROR] Mirroring custom plugin: plugins\ai-custom
+        echo          From: %SourceDir%antigravity\plugins\ai-custom
+        echo          To  : %DestConfigDir%\plugins\ai-custom
+        robocopy "%SourceDir%antigravity\plugins\ai-custom" "%DestConfigDir%\plugins\ai-custom" /MIR /NFL /NDL /NJH /NJS /NP >nul
+        if errorlevel 8 (
+            echo [ERROR] Mirror sync failed for ai-custom.
+        ) else (
+            echo [OK] ai-custom mirror sync completed.
+        )
+    )
 ) else (
     echo [WARN] Source item not found: %SourceDir%antigravity
 )

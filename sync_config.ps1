@@ -1,3 +1,4 @@
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
 Write-Host "--- 正在啟動同步程序 (UTF-8 模式) ---" -ForegroundColor Cyan
 
 # 定義路徑 (透過 Get-Location 抓取當前工作目錄)
@@ -43,6 +44,21 @@ if (Test-Path -Path $SrcAntigravity) {
 
     # 同步新版目錄
     Copy-Item -Path "$SrcAntigravity\*" -Destination $DestConfigDir -Recurse -Force
+
+    # 針對自訂外掛 ai-custom 執行完全鏡像同步（新增、更新並自動刪除多餘舊檔，不影響其他外掛）
+    $SrcAiCustom = Join-Path -Path $SrcAntigravity -ChildPath "plugins\ai-custom"
+    $DestAiCustom = Join-Path -Path $DestConfigDir -ChildPath "plugins\ai-custom"
+    if (Test-Path -Path $SrcAiCustom) {
+        Write-Host "[MIRROR] 正在完全鏡像同步自訂外掛: plugins\ai-custom" -ForegroundColor Cyan
+        Write-Host "         從: $SrcAiCustom" -ForegroundColor Gray
+        Write-Host "         到: $DestAiCustom" -ForegroundColor Gray
+        & robocopy $SrcAiCustom $DestAiCustom /MIR /NFL /NDL /NJH /NJS /NP | Out-Null
+        if ($LASTEXITCODE -ge 8) {
+            Write-Warning "[ERROR] ai-custom 鏡像同步發生錯誤，Robocopy ExitCode: $LASTEXITCODE"
+        } else {
+            Write-Host "[OK] ai-custom 已完成完全鏡像同步" -ForegroundColor Green
+        }
+    }
 } else {
     Write-Warning "[WARN] 找不到來源項目: $SrcAntigravity"
 }
